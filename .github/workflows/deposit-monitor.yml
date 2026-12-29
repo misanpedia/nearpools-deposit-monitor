@@ -1,0 +1,17 @@
+name: Deposit monitor tick
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call public on-chain deposit tick endpoint
+        run: |
+          curl -sS -m 60 -X POST -w "\nHTTP:%{http_code}\n" https://www.nearpools.com/api/v1/public/contracts/deposits/tick
