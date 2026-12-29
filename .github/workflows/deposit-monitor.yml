@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Call public on-chain deposit tick endpoint
-        run: |
-          curl -sS -m 60 -X POST -w "\nHTTP:%{http_code}\n" https://www.nearpools.com/api/v1/public/contracts/deposits/tick
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Scan Treasury transfers and report to the app
+        run: node monitor.mjs
