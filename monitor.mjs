@@ -13,6 +13,14 @@ async function getJson(url, options) {
   return { status: response.status, payload };
 }
 
+async function postIngest(body) {
+  return getJson(`${ORIGIN}/api/v1/public/contracts/deposits/ingest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 async function main() {
   const context = await getJson(`${ORIGIN}/api/v1/public/contracts/deposits/context`);
   const deposit = context.payload?.data?.deposit?.accountId ?? null;
@@ -55,13 +63,13 @@ async function main() {
     if (candidates.length >= MAX_CANDIDATES) break;
   }
   console.log(`Treasury ${deposit} (${network} indexer): ${pending} pending order(s), ${candidates.length} candidate transfer(s) in lookback window.`);
+  if (candidates.length === 0) {
+    const beat = await postIngest({ heartbeat: true });
+    console.log(`Heartbeat: HTTP ${beat.status} ${beat.payload?.data?.message ?? ''}`);
+  }
   let activated = 0;
   for (const candidate of candidates) {
-    const result = await getJson(`${ORIGIN}/api/v1/public/contracts/deposits/ingest`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(candidate),
-    });
+    const result = await postIngest(candidate);
     const data = result.payload?.data;
     console.log(`tx ${candidate.txHash}: HTTP ${result.status} checked=${data?.checked} activated=${data?.activated} message=${data?.message ?? JSON.stringify(result.payload?.error ?? {})}`);
     if (Number(data?.activated ?? 0) > 0) activated += Number(data.activated);
