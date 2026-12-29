@@ -14,8 +14,6 @@ async function getJson(url, options) {
 }
 
 async function main() {
-  const config = await getJson(`${ORIGIN}/api/v1/config`);
-  const network = config.payload?.data?.network ?? 'testnet';
   const context = await getJson(`${ORIGIN}/api/v1/public/contracts/deposits/context`);
   const deposit = context.payload?.data?.deposit?.accountId ?? null;
   const pending = Number(context.payload?.data?.pending ?? 0);
@@ -27,6 +25,8 @@ async function main() {
     console.log('No deposit order is waiting. Nothing to scan.');
     return;
   }
+  // Testnet account IDs end with .testnet; all other account IDs are mainnet.
+  const network = deposit.toLowerCase().endsWith('.testnet') ? 'testnet' : 'mainnet';
   const indexer = network === 'mainnet' ? 'https://api.nearblocks.io' : 'https://api-testnet.nearblocks.io';
   const txns = await getJson(`${indexer}/v3/accounts/${encodeURIComponent(deposit)}/txns?limit=100`);
   if (txns.status !== 200) {
@@ -54,7 +54,7 @@ async function main() {
     candidates.push({ txHash, signerId });
     if (candidates.length >= MAX_CANDIDATES) break;
   }
-  console.log(`Treasury ${deposit} (${network}): ${pending} pending order(s), ${candidates.length} candidate transfer(s) in lookback window.`);
+  console.log(`Treasury ${deposit} (${network} indexer): ${pending} pending order(s), ${candidates.length} candidate transfer(s) in lookback window.`);
   let activated = 0;
   for (const candidate of candidates) {
     const result = await getJson(`${ORIGIN}/api/v1/public/contracts/deposits/ingest`, {
